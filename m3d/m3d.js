@@ -2,13 +2,13 @@
    One SkinnedMesh per muscle part, all sharing one 14-segment rig, so joint animations move bones and stretch muscles. */
 (function(){
 const T = window.THREE;
-const M3D = window.M3D = {ready:false, onPick:null, onLength:null, onFrame:null};
+const M3D = window.M3D = {ready:false, onPick:null, onLength:null, onFrame:null, pickDepth:0.07};
 let renderer, scene, camera, controls, skeleton, segBones = [], meta, root;
 let muscles = [], boneMesh, skinMesh, canvas, box;
 let others = 'ghost', hl = {sel:[], ag:[], sy:[]};
 let anim = null, mode = 'con', speed = 1, paused = false, t0 = 0, phase = 0;
 let lenTarget = null, restLen = 0;
-const COL = {muscle:0xc96a62, sel:0xa25ee0, ag:0xe0446e, sy:0xf0a04b, bone:0xece4d2, tendon:0xe9dfc7};
+const COL = {muscle:0xc96a62, sel:0xa25ee0, wr:0xe5262b, ag:0xe0446e, sy:0xf0a04b, bone:0xece4d2, tendon:0xe9dfc7};
 const mats = {};
 function mat(name, color, opts){
   const m = new T.MeshStandardMaterial(Object.assign({color, roughness:.62, metalness:0}, opts||{}));
@@ -189,6 +189,7 @@ M3D.layerOf = key => LAYER[key] || 1;
 const keyIn = (list, m) => list.some(h => h.key === m.userData.key && (h.side === 'B' || h.side === m.userData.side || m.userData.side === 'C'));
 function roleOf(m){
   if (keyIn(hl.sel, m)) return 'sel';
+  if (hl.wr && keyIn(hl.wr, m)) return 'wr';
   if (keyIn(hl.ag, m)) return 'ag';
   if (keyIn(hl.sy, m)) return 'sy';
   return '';
@@ -205,7 +206,7 @@ function applyLook(){
     if (r) {
       mt.color.setHex(COL[r]); m.visible = true;
       // with a selected muscle, agonists/synergists turn see-through so the selected one is never hidden behind them
-      if (r !== 'sel' && hl.sel.length) { mt.transparent = true; mt.opacity = .42; mt.depthWrite = false; m.renderOrder = 4; }
+      if (r !== 'sel' && hl.sel.length) { mt.transparent = true; mt.opacity = r === 'wr' ? .6 : .42; mt.depthWrite = false; m.renderOrder = 4; }
       else { mt.opacity = 1; mt.transparent = false; mt.depthWrite = true; m.renderOrder = 2; }
     } else {
       mt.color.setHex(m.userData.kind === 'tendon' ? COL.tendon : COL.muscle);
@@ -218,7 +219,7 @@ function applyLook(){
     mt.needsUpdate = true;
   }
 }
-M3D.setHighlight = function(h){ hl = {sel:h.sel||[], ag:h.ag||[], sy:h.sy||[]}; if (M3D.ready) applyLook(); };
+M3D.setHighlight = function(h){ hl = {sel:h.sel||[], ag:h.ag||[], sy:h.sy||[], wr:h.wr||[]}; if (M3D.ready) applyLook(); };
 M3D.setOthers = function(v){ others = v; if (M3D.ready) applyLook(); };
 M3D.setBones = function(v){ if (!M3D.ready) return; boneMesh.material = v === 'ghost' ? mats.boneGhost : mats.bone; boneMesh.visible = v !== 'hidden'; };
 M3D.setSkin = function(on){ if (M3D.ready) skinMesh.visible = !!on; };
@@ -270,12 +271,15 @@ function setupPick(){
     const r = canvas.getBoundingClientRect();
     const p = new T.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1);
     ray.setFromCamera(p, camera);
-    const cands = muscles.filter(m => m.visible && m.userData.kind === 'muscle');
-    // skinned raycast in r147 uses the posed vertices
-    let best = null;
-    for (const m of cands) { const h = ray.intersectObject(m, false)[0]; if (h && (!best || h.distance < best.d)) best = {d:h.distance, m, op: m.material.opacity}; }
-    // prefer an opaque (highlighted) hit when a ghosted one is just in front
-    if (best && M3D.onPick) M3D.onPick(best.m.userData.key, best.m.userData.side);
+    // skinned raycast in r147 uses the posed vertices; test every muscle, shown or not
+    const all = [];
+    for (const m of muscles) { if (m.userData.kind !== 'muscle') continue; const h = ray.intersectObject(m, false)[0]; if (h) all.push({d:h.distance, m}); }
+    all.sort((a, b) => a.d - b.d);
+    const vis = all.filter(h => h.m.visible), best = vis[0];
+    // everything under the tapped spot, from the first muscle surface down to PICK_DEPTH (not through the whole body)
+    const front = all.length ? all[0].d : 0;
+    const under = all.filter(h => h.d <= front + M3D.pickDepth).map(h => ({key: h.m.userData.key, side: h.m.userData.side}));
+    if ((best || under.length) && M3D.onPick) M3D.onPick(best ? best.m.userData.key : under[0].key, best ? best.m.userData.side : under[0].side, under);
   });
 }
 
