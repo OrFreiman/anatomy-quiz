@@ -33,6 +33,8 @@ table{width:100%;border-collapse:collapse;font-size:16px}th,td{text-align:start;
 main>details{background:var(--card);border-radius:18px;padding:12px clamp(16px,3vw,28px) 22px;margin-top:18px}main>details:not([open]){padding-bottom:12px}.topic>summary h3{display:inline;font-size:23px}summary::marker{color:var(--main)}.topic>summary small,.grp small{font-size:15px;font-weight:400}
 .topic ul{margin:12px 0 0;padding-inline-start:22px;max-width:74ch}.topic li{margin-bottom:9px}li::marker{color:var(--main)}
 .topic a,.e a{white-space:nowrap}
+.ex{border-inline-start:4px solid var(--main);background:var(--soft);border-radius:0 14px 14px 0;padding:14px 18px 8px;margin-top:18px}.ex h4{font-weight:600;margin:0;color:var(--main)}.ex ul{margin-top:8px}
+[dir=rtl] .ex,.ex:dir(rtl){border-radius:14px 0 0 14px}
 .pics{display:grid;gap:12px;margin-top:14px}.pics figure{margin:0;position:relative}figcaption{font-size:14px;color:var(--mute);padding-top:4px}.pics img{display:block;background:var(--soft);width:100%;height:auto;border:1px solid var(--line);border-radius:12px;cursor:zoom-in}
 .miss span{padding:6px 0}.miss{color:var(--mute);border:1.5px dashed var(--line);border-radius:12px;padding:4px 16px;margin-top:14px;font-size:15px;display:flex;flex-wrap:wrap;gap:4px 16px;align-items:center}
 dialog{border:0;padding:0;background:none;max-width:96vw;max-height:96vh}dialog::backdrop{background:#000c}dialog img{display:block;max-width:96vw;max-height:94vh;cursor:zoom-out}
@@ -65,7 +67,7 @@ function open(id){
  ${L.lanes?`<div class="lanes">${L.lanes.map(x=>`<div class="lane"><div><b>${x[0]}</b>${x[1]}</div></div>`).join('')}</div>`:''}
  <div class="bar"><span>ענית נכון על <b id="sc"></b></span><button id="openAll">לפתוח הכול</button><button id="closeAll">לסגור הכול</button><button id="wrong">רק שאלות שטעיתי בהן</button><button id="reset">לאפס תשובות</button><span id="msg" role="status"></span></div>
  ${L.table?`<details><summary>טבלת השוואה בין המסלולים</summary><table><thead><tr>${L.table.head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${L.table.rows.map(r=>'<tr>'+r.map((c,i)=>i?`<td data-l="${L.table.head[i]}">${c}</td>`:`<th scope="row">${c}</th>`).join('')+'</tr>').join('')}</tbody></table></details>`:''}
- ${L.topics.map((t,i)=>`<details class="topic" data-t="${i}"><summary><h3>${t.t}</h3></summary><div class="pics"></div><div class="miss"></div><ul>${t.b.map(b=>`<li>${b[0]}${b[1]?' '+at(b[1],'להסבר בדקה'):''}</li>`).join('')}</ul>
+ ${L.topics.map((t,i)=>`<details class="topic" data-t="${i}"><summary><h3>${t.t}</h3></summary><div class="pics"></div><div class="miss"></div><ul>${t.b.map(b=>`<li>${b[0]}${b[1]?' '+at(b[1],'להסבר בדקה'):''}</li>`).join('')}</ul>${t.x?.length?`<div class="ex"><h4>דוגמאות מהשיעור</h4><ul>${t.x.map(x=>`<li>${x[0]} ${at(x[1],'בדקה')}</li>`).join('')}</ul></div>`:''}
  <details class="grp" open><summary>שאלות הבנה <small></small></summary>${t.q.map(q=>`<div class="q" data-k="${q[0]}"><h4>${q[1]}</h4><div class="o">${mix(q[2].length,n++).map(j=>`<button data-i="${j}">${q[2][j]}</button>`).join('')}</div><p class="e" role="status"></p></div>`).join('')}</details></details>`).join('')}
  ${L.notes?`<details><summary>הערות שלא נאמרו בשיעור</summary><ul>${L.notes.map(x=>`<li>${x}</li>`).join('')}</ul></details>`:''}`;
  paint();show();
