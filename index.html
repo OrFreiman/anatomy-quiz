@@ -1433,7 +1433,7 @@ applySubj(); paintTop(); render();
 </script>
 <script>
 { /* מעבר בין נושאים. ברירת המחדל בכל כניסה: אנטומיה ופציעות ספורט. קובצי הפיזיולוגיה נטענים רק בפתיחה הראשונה */
-const g=i=>document.getElementById(i),FILES=["physio/lessons/2026-12-20.js","physio/lessons/2026-12-21.js","physio/lessons/2026-12-27.js","physio/app.js"],pos={anat:0,physio:0,prac:0};
+const g=i=>document.getElementById(i),FILES=["physio/lessons/2026-12-20.js","physio/lessons/2026-12-21.js","physio/lessons/2026-12-27.js","physio/lessons/2026-12-31.js","physio/app.js"],pos={anat:0,physio:0,prac:0};
 let area="anat",loaded=null; const sels=[...document.querySelectorAll(".area")];
 /* הרשימה באנטומיה מופיעה רק בעמוד הבית (view של השאלון), לא באמצע תרגול */
 function sync(){sels.forEach(s=>s.value=area);g("mrow").hidden=area==="physio"||view!=="home"}

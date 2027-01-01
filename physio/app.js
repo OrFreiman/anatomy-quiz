@@ -27,6 +27,7 @@ main{padding:clamp(22px,3.5vw,48px) clamp(16px,4vw,56px) 60px;max-width:1040px}
 .lane{display:grid;grid-template-columns:repeat(6,1fr);}
 .lane div{border-radius:12px;padding:9px 16px;line-height:1.4;font-size:16px}.lane b{display:block;font-weight:600}.lane:nth-child(1) div{background:var(--l1)}.lane:nth-child(2) div{background:var(--l2)}.lane:nth-child(3) div{background:var(--l3)}
 .lane:nth-child(1) div{grid-column:1/4}.lane:nth-child(2) div{grid-column:2/6}.lane:nth-child(3) div{grid-column:3/7}
+.brief{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px;margin:16px 0}.brief section{border-radius:18px;padding:16px 18px;background:var(--l1);font-size:16px;line-height:1.5}.brief section:nth-child(2){background:var(--l2)}.brief section:nth-child(3){background:var(--l3)}.brief p{margin:4px 0 10px}.brief dl{margin:0}.brief dl div{padding:4px 0}.brief dt,.brief dd{display:inline;margin:0}.brief dt{font-weight:600}
 summary{cursor:pointer;min-height:44px;padding:9px 0;font-weight:500}
 table{width:100%;border-collapse:collapse;font-size:16px}th,td{text-align:start;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}thead th{background:var(--soft)}tbody th{color:var(--main);font-weight:500}
 @media(max-width:600px){table,tbody{display:block}thead{display:none}tr{display:block;padding:10px 0;border-bottom:1px solid var(--line)}tbody th,td{display:block;border:0;padding:2px 0}tbody th{font-weight:700}td::before{content:attr(data-l) ": ";font-weight:500}}
@@ -65,6 +66,7 @@ function open(id){
  <a class="vid" href="https://www.youtube.com/watch?v=${L.video}" target="_blank" rel="noopener"><i></i>לצפייה בשיעור ביוטיוב (${L.length})</a>
  <h2>מעבר מהיר על השיעור</h2>
  ${L.lanes?`<div class="lanes">${L.lanes.map(x=>`<div class="lane"><div><b>${x[0]}</b>${x[1]}</div></div>`).join('')}</div>`:''}
+ ${L.brief?`<div class="brief">${L.brief.map(b=>`<section><h3>${b[0]}</h3><p>${b[1]}</p><dl>${b[2].map(r=>`<div><dt>${r[0]}:</dt> <dd>${r[1]}</dd></div>`).join('')}</dl></section>`).join('')}</div>`:''}
  <div class="bar"><span>ענית נכון על <b id="sc"></b></span><button id="openAll">לפתוח הכול</button><button id="closeAll">לסגור הכול</button><button id="wrong">רק שאלות שטעיתי בהן</button><button id="reset">לאפס תשובות</button><span id="msg" role="status"></span></div>
  ${L.table?`<details><summary>טבלת השוואה בין המסלולים</summary><table><thead><tr>${L.table.head.map(h=>`<th>${h}</th>`).join('')}</tr></thead><tbody>${L.table.rows.map(r=>'<tr>'+r.map((c,i)=>i?`<td data-l="${L.table.head[i]}">${c}</td>`:`<th scope="row">${c}</th>`).join('')+'</tr>').join('')}</tbody></table></details>`:''}
  ${L.topics.map((t,i)=>`<details class="topic" data-t="${i}"><summary><h3>${t.t}</h3></summary><div class="pics"></div><div class="miss"></div><ul>${t.b.map(b=>`<li>${b[0]}${b[1]?' '+at(b[1],'להסבר בדקה'):''}</li>`).join('')}</ul>${t.x?.length?`<div class="ex"><h4>דוגמאות מהשיעור</h4><ul>${t.x.map(x=>`<li>${x[0]} ${at(x[1],'בדקה')}</li>`).join('')}</ul></div>`:''}
@@ -87,7 +89,9 @@ function paint(){
 const save=()=>{D[L.id]={a:{...A},at:Date.now()};local();dirty=true;push()};
 /* שקופיות של שיעור: קובץ אחד עם כל התמונות (בגלל מגבלת 512 קבצים), נטען אחרי שהטקסט כבר מוצג */
 const packs={};
-function pack(l){return packs[l.id]??=new Promise((ok,no)=>{const s=document.createElement('script');s.src=l.slides;s.onload=ok;s.onerror=()=>{delete packs[l.id];no()};document.body.appendChild(s)})}
+/* slides: קובץ אחד או רשימת קבצים, כדי ששיעור חזרה ישתמש בשקופיות שכבר קיימות */
+const one=f=>packs[f]??=new Promise((ok,no)=>{const s=document.createElement('script');s.src=f;s.onload=ok;s.onerror=()=>{delete packs[f];no()};document.body.appendChild(s)});
+const pack=l=>Promise.all([].concat(l.slides).map(f=>one(f).then(fill)));
 function fill(){root.querySelectorAll('.pics img[data-n]').forEach(i=>{const u=window.PHYSIO_SLIDES?.[i.dataset.n];if(u)i.src=u})}
 function show(){if(L.slides)pack(L).then(fill,()=>{});root.querySelectorAll('.topic').forEach((s,i)=>{const own=L.topics[i].img||[];
  s.querySelector('.pics').innerHTML=own.map(x=>`<figure><img data-n="${x.n}" width="1467" height="825" alt="שקופית ${x.n} במצגת: ${L.topics[i].t}"><figcaption>שקופית ${x.n} במצגת</figcaption></figure>`).join('');
